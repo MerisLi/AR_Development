@@ -1,0 +1,203 @@
+---
+title: "11.30_Cipro_BZB_ARstage1"
+format: html
+editor: visual
+---
+#import file
+
+```{r}
+#make sure you set the folder where your file is saved as the current working directory
+#check whether the excel file names are the same and don't change the dataframe name
+library(readxl)
+library(tidyverse)
+library(stringr)
+
+#Put in file names
+result <- read_excel("11.30_Cipro_BZB_ARstage1_result.xlsx", sheet="result")
+ref <- read_excel("11.30_Cipro_BZB_ARstage1_result.xlsx", sheet="keys")
+```
+
+```{r}
+cleaner_T <- function(output){
+  if (is.data.frame(output)) {
+    cols <- names(output)
+    cols[1] <- "Time_s"
+    
+    df <- dplyr::as_tibble(output)
+    names(df) <- cols
+    
+    df$"Time_s" <- stringr::str_remove(df$"Time_s", "s")
+    
+  } else if (is.list(output)) {
+    cleaned_list <- purrr::map(output, clean_col)
+    df <- dplyr::bind_rows(cleaned_list)
+    df <- df[, !names(df) %in% c("Cycle", "Temp")]
+    
+  } else {
+    stop("Input must be a list (new TECAN) or a data frame (old TECAN).")
+  }
+  
+  df$Time_s <- as.numeric(df$Time_s)
+  
+  df <- df[, !sapply(df, \(x) all(is.na(x) | trimws(x) == ""))]
+  
+  time_adj <- 0
+  index <- NULL
+  
+  for (i in 2:nrow(df)) {
+      
+      if (df$Time_s[i] < df$Time_s[i-1]) {
+        time_adj <- df$Time_s[i-1]+(df$Time_s[i-1]-df$Time_s[i-2])
+        
+        index <- i
+        break
+      }
+      
+    }
+  
+  if (!is.null(index)) {
+    df$Time_s[index:nrow(df)] <- df$Time_s[index:nrow(df)] + time_adj
+  }
+    
+  return(df)
+}
+```
+
+```{r}
+result<- cleaner_T(result)
+result$"Time_s"<- as.numeric(result$"Time_s")
+```
+
+```{r}
+pivoted_OD <- result %>%
+pivot_longer(cols = -c(1), names_to = "well_ID", values_to = "OD")
+
+#change Time [s] to Time [h]
+df_clean <- pivoted_OD%>%
+  mutate(Time_min=round(Time_s/60,1),
+         Time_h=round(Time_min/60,1))%>%
+  select(Time_h, Time_min, everything())
+
+#add a key col
+df_clean<- left_join(df_clean, ref[, c("well_ID", "key", "cipro_ug_mL", "trial", "trial_rep", "trial_ID")], by = "well_ID")
+
+df_clean$cipro_ug_mL<-factor(as.numeric(df_clean$cipro_ug_mL))
+```
+
+#calculate mean from replicates
+
+```{r}
+df_summarise <- df_clean %>%
+  group_by(Time_h, trial, cipro_ug_mL) %>%
+  summarise(
+    min=min(OD, na.rm = TRUE),
+    max=max(OD, na.rm = TRUE),
+    mean = mean(OD, na.rm = TRUE),
+    sd = sd(OD, na.rm = TRUE),
+    .groups = "drop") %>%
+  mutate(
+    CV = sd/mean,
+    log_mean = log10(mean),
+    lower_error = log10(mean) - log10(mean - sd),
+    upper_error = log10(mean + sd) - log10(mean))
+```
+
+#plot curves
+
+##curves of mean OD
+```{r}
+meanOD_F<- df_summarise |>
+  filter(trial == "F") |>
+ggplot( 
+       aes(x = Time_h, y = mean, color = cipro_ug_mL)) +
+  geom_point() +
+  geom_line()+
+  #geom_errorbar(aes(ymin = mean-sd, ymax = mean+sd, color = cipro_ug_mL), width = 0.2)+
+   labs(title = "Ciprofloxacin-BZB Kiling Curve, w/ Old TECAN",
+        subtitle = "Initial CFU ~ 5*10^5/mL per well; Using Cipro Stock made on 11/30",
+        y="Mean OD",
+        caption = str_wrap("Cipro conc. is diluted by 1.5-fold; Growth control: cipro conc.= 0; MHB-only blank: cipro conc.= NA", width = 35))
+
+meanOD_F
+
+#set working directory before saving!
+ggsave("./plots_ggsave/Cipro_BZB_AR1_freshCipro_120126.png", plot = meanOD_F, width = 7, height = 5, units = "in", dpi = 300)
+```
+
+```{r}
+meanOD_O<- df_summarise |>
+  filter(trial == "O") |>
+ggplot( 
+       aes(x = Time_h, y = mean, color = cipro_ug_mL)) +
+  geom_point() +
+  geom_line()+
+  #geom_errorbar(aes(ymin = mean-sd, ymax = mean+sd, color = cipro_ug_mL), width = 0.2)+
+   labs(title = "Ciprofloxacin-BZB Kiling Curve, w/ Old TECAN",
+        subtitle = "Initial CFU ~ 5*10^5/mL per well; Using Cipro Stock made on 11/15",
+        y="Mean OD",
+        caption = str_wrap("Cipro conc. is diluted by 1.5-fold; Growth control: cipro conc.= 0; MHB-only blank: cipro conc.= NA", width = 35))
+
+meanOD_O
+
+#set working directory before saving!
+ggsave("./plots_ggsave/Cipro_BZB_AR1_oldCipro_120126.png", plot = meanOD_O, width = 7, height = 5, units = "in", dpi = 300)
+```
+
+## curves of replicates
+
+```{r}
+fresh_reps<- df_clean |>
+  filter(trial == "F") |>
+ggplot(aes(x = Time_h, y = OD, color = cipro_ug_mL)) +
+  geom_point() +
+  geom_line()+
+  facet_wrap(~trial_rep)+
+   labs(title = "Ciprofloxacin-BZB Kiling Curve Triplicate, w/ Old TECAN",
+        subtitle = "Initial CFU ~ 5*10^5/mL per well; Using Cipro Stock made on 11/30",
+        y="OD",
+        caption = str_wrap("Cipro conc. is diluted by 1.5-fold; Growth control: cipro conc.= 0; MHB-only blank: cipro conc.= NA", width = 35))
+
+fresh_reps
+
+#set working directory before saving!
+ggsave("./plots_ggsave/Cipro_BZB_reps_AR1_freshCipro_120126.png", plot = fresh_reps, width = 7, height = 5, units = "in", dpi = 300)
+```
+
+```{r}
+old_reps<- df_clean |>
+  filter(trial == "O") |>
+ggplot(aes(x = Time_h, y = OD, color = cipro_ug_mL)) +
+  geom_point() +
+  geom_line()+
+  facet_wrap(~trial_rep)+
+   labs(title = "Ciprofloxacin-BZB Kiling Curve Triplicate, w/ Old TECAN",
+        subtitle = "Initial CFU ~ 5*10^5/mL per well; Using Cipro Stock made on 11/15",
+        y="OD",
+        caption = str_wrap("Cipro conc. is diluted by 1.5-fold; Growth control: cipro conc.= 0; MHB-only blank: cipro conc.= NA", width = 35))
+
+old_reps
+
+#set working directory before saving!
+ggsave("./plots_ggsave/Cipro_BZB_reps_AR1_oldCipro_120126.png", plot = old_reps, width = 7, height = 5, units = "in", dpi = 300)
+```
+
+## Fresh v. Old cipro
+```{r}
+meanOD_compare<- df_summarise |>
+ggplot( 
+       aes(x = Time_h, y = mean, color = trial)) +
+  geom_point() +
+  geom_line()+
+  #geom_errorbar(aes(ymin = mean-sd, ymax = mean+sd, color = cipro_ug_mL), width = 0.2)+
+  facet_wrap(~cipro_ug_mL)+
+   labs(title = "Compare Freshly-made and 2-week old Cipro Stock, w/ Old TECAN",
+        subtitle = "Initial CFU ~ 5*10^5/mL per well; Fresh - made on 11/30, Old - made on 11/15",
+        y="Mean OD",
+        caption = str_wrap("Cipro conc. is diluted by 1.5-fold; Growth control: cipro conc.= 0; MHB-only blank: cipro conc.= NA", width = 35))
+
+meanOD_compare
+
+#set working directory before saving!
+ggsave("./plots_ggsave/Cipro_BZB_AR1_ciproCompare_120126.png", plot = meanOD_compare, width = 7, height = 5, units = "in", dpi = 300)
+```
+
