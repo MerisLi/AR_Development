@@ -3,6 +3,7 @@ title: "11.30_Cipro_BZB_ARstage1"
 format: html
 editor: visual
 ---
+
 #import file
 
 ```{r}
@@ -81,7 +82,9 @@ df_clean <- pivoted_OD%>%
 #add a key col
 df_clean<- left_join(df_clean, ref[, c("well_ID", "key", "cipro_ug_mL", "trial", "trial_rep", "trial_ID")], by = "well_ID")
 
-df_clean$cipro_ug_mL<-factor(as.numeric(df_clean$cipro_ug_mL))
+df_clean$cipro_ug_mL <- factor(
+  suppressWarnings(as.numeric(df_clean$cipro_ug_mL))
+)
 ```
 
 #calculate mean from replicates
@@ -105,6 +108,7 @@ df_summarise <- df_clean %>%
 #plot curves
 
 ##curves of mean OD
+
 ```{r}
 meanOD_F<- df_summarise |>
   filter(trial == "F") |>
@@ -182,6 +186,7 @@ ggsave("./plots_ggsave/Cipro_BZB_reps_AR1_oldCipro_120126.png", plot = old_reps,
 ```
 
 ## Fresh v. Old cipro
+
 ```{r}
 meanOD_compare<- df_summarise |>
 ggplot( 
@@ -200,4 +205,3 @@ meanOD_compare
 #set working directory before saving!
 ggsave("./plots_ggsave/Cipro_BZB_AR1_ciproCompare_120126.png", plot = meanOD_compare, width = 7, height = 5, units = "in", dpi = 300)
 ```
-
