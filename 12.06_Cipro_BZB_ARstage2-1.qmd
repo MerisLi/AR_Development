@@ -1,0 +1,277 @@
+---
+title: "12.06_Cipro_BZB_ARstage2-1"
+format: html
+editor: visual
+---
+
+```{r}
+library(readxl)
+library(tidyverse)
+library(stringr)
+
+#Put in file names
+result <- read_excel("12.05_Cipro_BZB_ARstage2-1.xlsx", sheet="Sheet1")
+ref <- read_excel("12.05_Cipro_BZB_ARstage2-1.xlsx", sheet="key")
+```
+
+```{r}
+#| echo: false
+cleaner_T <- function(output) {
+  
+  if (is.data.frame(output)) {
+    
+      is_new <- any(stringr::str_detect(names(output), "^Cycle")) &&
+              any(stringr::str_detect(names(output), "^Time"))
+    
+    if (is_new) {
+      df <- clean_col(output)
+      df <- dplyr::select(df, -dplyr::any_of(c("Cycle", "Temp")))
+      
+    } else {
+      cols <- names(output)
+      cols[1] <- "Time_s"
+      
+      df <- dplyr::as_tibble(output)
+      names(df) <- cols
+      
+      df$Time_s <- stringr::str_remove(df$Time_s, "s")
+    }
+    
+  } else if (is.list(output)) {
+    cleaned_list <- purrr::map(output, clean_col)
+    df <- dplyr::bind_rows(cleaned_list)
+    df <- df[, !names(df) %in% c("Cycle", "Temp")]
+    
+  } else {
+    stop("Input must be a list (new TECAN) or a data frame (old TECAN).")
+  }
+  
+  df$Time_s <- as.numeric(df$Time_s)
+  
+  df <- df[, !vapply(
+    df,
+    \(x) all(is.na(x) | trimws(as.character(x)) == ""),
+    logical(1)
+  )]
+  
+if (nrow(df) >= 3) {
+    
+    time_adj <- 0
+    index <- NULL
+    
+    for (i in 2:nrow(df)) {
+      
+      if (df$Time_s[i] < df$Time_s[i-1]) {
+        time_adj <- df$Time_s[i-1] + 
+          (df$Time_s[i-1] - df$Time_s[i-2])
+        
+        index <- i
+        break
+      }
+    }
+    
+    if (!is.null(index)) {
+      df$Time_s[index:nrow(df)] <- 
+        df$Time_s[index:nrow(df)] + time_adj
+    }
+  }
+  
+  return(df)
+}
+
+clean_col <- function(x){
+  
+  col <- names(x)
+  
+  cycle <- which(stringr::str_detect(col, "^Cycle"))
+  time  <- which(stringr::str_detect(col, "^Time"))
+  temp  <- which(stringr::str_detect(col, "^Temp"))
+  
+  if(length(cycle) != 1 ||
+     length(time) != 1 ||
+     length(temp) > 1 ){
+    stop("Please directly copy & paste the TECAN output without modifying the order of columns.")
+  }
+  
+  col[cycle] <- "Cycle"
+  col[time]  <- "Time_s"
+  if(length(temp) == 1){
+    col[temp] <- "Temp"
+  }
+  
+  if(any(stringr::str_detect(col, "[^[:alnum:]_]"))){
+    stop("Invalid column names detected.")
+  }
+  
+  names(x) <- col
+  
+  return(x)
+}
+
+makekey <- function(data){
+  matched_cols <- match_cols(
+    data,
+    required_cols = c("well_ID", "treatment", "trial"))
+  
+  well_ID <- matched_cols[1]
+  treatment <- matched_cols[2]
+  trial <- matched_cols[3]
+  
+  data[[treatment]] <- factor(suppressWarnings(as.numeric(data[[treatment]])))
+  
+  
+  data <- data|>
+    group_by(.data[[trial]], .data[[treatment]])|>
+    arrange(.data[[well_ID]], .by_group = TRUE)|>
+    mutate(reps=seq_along(.data[[well_ID]]),
+           keys = paste(.data[[trial]], .data[[treatment]], reps, sep = "_"))|>
+    ungroup()|>
+    mutate(
+      keys = factor(
+        keys,
+        levels = unique(keys[order(.data[[trial]],
+                                   .data[[treatment]])])
+      ))
+
+  
+  data <- data|>
+    select(.data[[well_ID]], 
+           .data[[trial]], 
+           .data[[treatment]],
+           reps,
+           keys)|>
+    rename(well_ID = .data[[well_ID]],
+           trial = .data[[trial]],
+           treatment = .data[[treatment]])
+  
+  
+  return(data)
+}
+
+normalize_names <- function(x) {
+  tolower(gsub("[^[:alnum:]]", "", x))
+}
+
+match_cols <- function(data, required_cols) {
+  
+  actual_names <- names(data)
+  normalized_actual <- normalize_names(actual_names)
+  normalized_required <- normalize_names(required_cols)
+  
+  matches <- match(normalized_required, normalized_actual)
+  
+  if (anyNA(matches)) {
+    stop(
+      "Missing required columns: ",
+      paste(required_cols[is.na(matches)], collapse = ", ")
+    )
+  }
+  
+  actual_names[matches]
+}
+
+
+```
+
+```{r}
+df_cleaned <- cleaner_T(result)
+```
+
+```{r}
+#| echo: false
+pivot_and_plot <- function(df_cleaned, well_reference) {
+  
+  key <- makekey(well_reference)
+  
+  long_df <- tidyr::pivot_longer(df_cleaned, cols = -1, names_to = "well_ID", values_to = "OD")
+  
+  df_with_key <- dplyr::full_join(long_df, key, by = "well_ID")
+  df_with_key <- df_with_key |>
+    dplyr::mutate(Time_m = round(Time_s/60,1),
+                  Time_h = round(Time_m/60,1)) |>
+    dplyr::group_by(Time_h, trial, treatment) |>
+    dplyr::mutate(mean_OD = mean(OD, na.rm = TRUE))
+  return(df_with_key)
+}
+```
+
+```{r} 
+df_with_key<-pivot_and_plot(df_cleaned, ref) 
+```
+
+```{r}
+df_summarise <- df_with_key %>%
+  group_by(Time_h, trial, treatment) %>%
+  summarise(
+    min=min(OD, na.rm = TRUE),
+    max=max(OD, na.rm = TRUE),
+    mean = mean(OD, na.rm = TRUE),
+    sd = sd(OD, na.rm = TRUE),
+    .groups = "drop") %>%
+  mutate(
+    CV = sd/mean,
+    log_mean = log10(mean),
+    lower_error = log10(mean) - log10(mean - sd),
+    upper_error = log10(mean + sd) - log10(mean))
+```
+
+```{r}
+Lb_meanOD <- df_summarise |>
+  filter(trial == "L-bound") |>
+ggplot( 
+       aes(x = Time_h, y = mean, color = treatment)) +
+  geom_point() +
+  geom_line()+
+  #geom_errorbar(aes(ymin = mean-sd, ymax = mean+sd, color = treatment), width = 0.2)+
+   labs(title = "Cipro-BZB, ALE Stage2-1, Evolving",
+        subtitle = "Strain = L-bound, w/ New TECAN",
+        y="Mean OD",
+        color ="Cipro conc.(ug/mL)",
+        caption = str_wrap("Cipro conc. = 0.0667ug/mL; Growth control: cipro conc.= 0; MHB-only blank: cipro conc.= NA", width = 47))
+
+Lb_meanOD
+
+#set working directory before saving!
+ggsave("./plots_ggsave/ALE/Cipro_BZB_AR2-1_evol_120626.png", plot = Lb_meanOD, width = 9, height = 6, units = "in", dpi = 300)
+```
+
+```{r}
+Lp_meanOD <- df_summarise |>
+  filter(trial == "Low-p") |>
+ggplot( 
+       aes(x = Time_h, y = mean, color = treatment)) +
+  geom_point() +
+  geom_line()+
+  #geom_errorbar(aes(ymin = mean-sd, ymax = mean+sd, color = treatment), width = 0.2)+
+   labs(title = "Cipro-BZB, ALE Stage2-1, Evolving",
+        subtitle = "Strain = Low-p, w/ New TECAN",
+        y="Mean OD",
+        color ="Cipro conc.(ug/mL)",
+        caption = str_wrap("Cipro conc. = 0.0667ug/mL; Growth control: cipro conc.= 0; MHB-only blank: cipro conc.= NA", width = 47))
+
+Lp_meanOD
+
+#set working directory before saving!
+ggsave("./plots_ggsave/ALE/Cipro_BZB_AR2-1_evol_120626.png", plot = Lp_meanOD, width = 9, height = 6, units = "in", dpi = 300)
+```
+
+```{r}
+wt_meanOD <- df_summarise |>
+  filter(trial == "wt") |>
+ggplot( 
+       aes(x = Time_h, y = mean, color = treatment)) +
+  geom_point() +
+  geom_line()+
+  #geom_errorbar(aes(ymin = mean-sd, ymax = mean+sd, color = treatment), width = 0.2)+
+   labs(title = "Cipro-BZB, ALE Stage2-1, Evolving",
+        subtitle = "Strain = wt, w/ New TECAN",
+        y="Mean OD",
+        color ="Cipro conc.(ug/mL)",
+        caption = str_wrap("Cipro conc. = 0.0667ug/mL; Growth control: cipro conc.= 0; MHB-only blank: cipro conc.= NA", width = 47))
+
+wt_meanOD
+
+#set working directory before saving!
+ggsave("./plots_ggsave/ALE/Cipro_BZB_AR2-1_evol_120626.png", plot = wt_meanOD, width = 9, height = 6, units = "in", dpi = 300)
+```
+
