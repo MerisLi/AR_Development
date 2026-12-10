@@ -220,7 +220,7 @@ df_summarise <- df_with_key %>%
 
 ```{r}
 Lb_meanOD <- df_summarise |>
-  filter(trial %in% c("L-bound", "GC_A6")) |>
+  filter(trial == "L-bound") |>
 ggplot( 
        aes(x = Time_h, y = mean, color = treatment)) +
   geom_point() +
@@ -240,7 +240,7 @@ ggsave("./plots_ggsave/ALE/Cipro_BZB_Lb_AR2-1_grow1_120726.png", plot = Lb_meanO
 
 ```{r}
 Lp_meanOD <- df_summarise |>
-  filter(trial %in% c("Low-p", "GC_A2")) |>
+  filter(trial == "Low-p") |>
 ggplot( 
        aes(x = Time_h, y = mean, color = treatment)) +
   geom_point() +
@@ -260,7 +260,7 @@ ggsave("./plots_ggsave/ALE/Cipro_BZB_Lp_AR2-1_grow1_120726.png", plot = Lp_meanO
 
 ```{r}
 wt_meanOD <- df_summarise |>
-  filter(trial %in% c("wt", "GC_A10")) |>
+  filter(trial == "wt") |>
 ggplot( 
        aes(x = Time_h, y = mean, color = treatment)) +
   geom_point() +
@@ -280,7 +280,7 @@ ggsave("./plots_ggsave/ALE/Cipro_BZB_wt_AR2-1_grow1_120726.png", plot = wt_meanO
 
 ```{r}
 df_summarise |>
-  filter(stringr::str_detect(df_summarise$trial,"^GC")) |>
+  filter(treatment == 0) |>
 ggplot( 
        aes(x = Time_h, y = mean, color = trial)) +
   geom_point() +
@@ -292,3 +292,19 @@ ggplot(
         color ="Cipro conc.(ug/mL)")
 
 ```
+
+```{r}
+df_summarise |>
+  filter(is.na(treatment)) |>
+ggplot( 
+       aes(x = Time_h, y = mean, color = trial)) +
+  geom_point() +
+  geom_line()+
+  #geom_errorbar(aes(ymin = mean-sd, ymax = mean+sd, color = treatment), width = 0.2)+
+   labs(title = "Cipro-BZB, ALE Stage2-1, Growing1",
+        subtitle = "Test for spillover, all MHBs, w/ New TECAN",
+        y="Mean OD",
+        color ="Cipro conc.(ug/mL)",
+        caption = str_wrap("No contamination happened"))
+```
+

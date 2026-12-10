@@ -1,0 +1,115 @@
+---
+title: "12.08_Cipro_BZB_ARstage2-1_grow3"
+format: html
+editor: visual
+---
+
+```{r}
+library(readxl)
+library(tidyverse)
+library(stringr)
+library(ODysseyyy)
+
+#Put in file names
+result <- read_excel("12.08_Cipro_BZB_ARstage2-1_grow3.xlsx", sheet="Sheet1")
+ref <- read_excel("12.08_Cipro_BZB_ARstage2-1_grow3.xlsx", sheet="key")
+```
+
+```{r}
+df_cleaned <- cleaner_T(result)
+```
+
+```{r}
+df_with_key<-pivot_and_plot(df_cleaned, ref) 
+```
+
+```{r}
+df_summarise <- df_with_key %>%
+  group_by(Time_h, trial, treatment) %>%
+  summarise(
+    min=min(OD, na.rm = TRUE),
+    max=max(OD, na.rm = TRUE),
+    mean = mean(OD, na.rm = TRUE),
+    sd = sd(OD, na.rm = TRUE),
+    .groups = "drop") %>%
+  mutate(
+    CV = sd/mean,
+    log_mean = log10(mean),
+    lower_error = log10(mean) - log10(mean - sd),
+    upper_error = log10(mean + sd) - log10(mean))
+```
+
+```{r}
+Lb_meanOD <- df_summarise |>
+  filter(trial == "L-bound") |>
+ggplot( 
+       aes(x = Time_h, y = mean, color = treatment)) +
+  geom_point() +
+  geom_line()+
+  #geom_errorbar(aes(ymin = mean-sd, ymax = mean+sd, color = treatment), width = 0.2)+
+   labs(title = "Cipro-BZB, ALE Stage2-1, Growing3",
+        subtitle = "Strain = L-bound, w/ New TECAN",
+        y="Mean OD",
+        color ="Cipro conc.(ug/mL)",
+        caption = str_wrap("Previous treatment: Cipro conc. = 0.0667ug/mL; Growth control: cipro conc.= 0; MHB-only blank: cipro conc.= NA", width = 52))
+
+Lb_meanOD
+
+#set working directory before saving!
+ggsave("./plots_ggsave/ALE/Cipro_BZB_Lb_AR2-1_grow3_120926.png", plot = Lb_meanOD, width = 9, height = 6, units = "in", dpi = 300)
+```
+
+```{r}
+Lp_meanOD <- df_summarise |>
+  filter(trial == "Low-p") |>
+ggplot( 
+       aes(x = Time_h, y = mean, color = treatment)) +
+  geom_point() +
+  geom_line()+
+  #geom_errorbar(aes(ymin = mean-sd, ymax = mean+sd, color = treatment), width = 0.2)+
+   labs(title = "Cipro-BZB, ALE Stage2-1, Growing3",
+        subtitle = "Strain = Low-p, w/ New TECAN",
+        y="Mean OD",
+        color ="Cipro conc.(ug/mL)",
+        caption = str_wrap("Previous treatment: Cipro conc. = 0.0667ug/mL; Growth control: cipro conc.= 0; MHB-only blank: cipro conc.= NA", width = 52))
+
+Lp_meanOD
+
+#set working directory before saving!
+ggsave("./plots_ggsave/ALE/Cipro_BZB_Lp_AR2-1_grow3_120926.png", plot = Lp_meanOD, width = 9, height = 6, units = "in", dpi = 300)
+```
+
+```{r}
+wt_meanOD <- df_summarise |>
+  filter(trial == "wt") |>
+ggplot( 
+       aes(x = Time_h, y = mean, color = treatment)) +
+  geom_point() +
+  geom_line()+
+  #geom_errorbar(aes(ymin = mean-sd, ymax = mean+sd, color = treatment), width = 0.2)+
+   labs(title = "Cipro-BZB, ALE Stage2-1, Growing3",
+        subtitle = "Strain = wt, w/ New TECAN",
+        y="Mean OD",
+        color ="Cipro conc.(ug/mL)",
+        caption = str_wrap("Previous treatment: Cipro conc. = 0.0667ug/mL; Growth control: cipro conc.= 0; MHB-only blank: cipro conc.= NA", width = 52))
+
+wt_meanOD
+
+#set working directory before saving!
+ggsave("./plots_ggsave/ALE/Cipro_BZB_wt_AR2-1_grow3_120926.png", plot = wt_meanOD, width = 9, height = 6, units = "in", dpi = 300)
+```
+
+```{r}
+df_summarise |>
+  filter(treatment == 0) |>
+ggplot( 
+       aes(x = Time_h, y = mean, color = trial)) +
+  geom_point() +
+  geom_line()+
+  #geom_errorbar(aes(ymin = mean-sd, ymax = mean+sd, color = treatment), width = 0.2)+
+   labs(title = "Cipro-BZB, ALE Stage2-1, Growing3",
+        subtitle = "All GCs, w/ New TECAN",
+        y="Mean OD",
+        color ="Cipro conc.(ug/mL)")
+
+```
