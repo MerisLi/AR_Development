@@ -96,7 +96,7 @@ ggplot(
         y="Mean OD",
         caption = str_wrap("Cipro conc. is diluted by 1.5-fold; Growth control: cipro conc.= 0; MHB-only blank: cipro conc.= NA", width = 35))
 
-GCwts
+GCwt
 
 #set working directory before saving!
 ggsave("./plots_ggsave/Cipro_BZB_GCwt_AR2-1_MIC_121326.png", plot = GCwt, width = 9, height = 6, units = "in", dpi = 300)
