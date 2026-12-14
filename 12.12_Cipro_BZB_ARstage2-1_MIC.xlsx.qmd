@@ -1,0 +1,197 @@
+---
+title: "12.12_Cipro_BZB_ARstage2-1_MIC.xlsx"
+format: html
+editor: visual
+---
+
+```{r}
+library(tidyverse)
+library(dplyr)
+library(ggplot2)
+library(ODysseyyy)
+library(readxl)
+```
+
+```{r}
+first<-read_excel("12.12_Cipro_BZB_ARstage2-1_MIC.xlsx", sheet="first_1.5h")
+second<-read_excel("12.12_Cipro_BZB_ARstage2-1_MIC.xlsx", sheet="second_15h")
+key<-read_excel("12.12_Cipro_BZB_ARstage2-1_MIC.xlsx", sheet="key")
+
+result<-list(first, second)
+```
+
+# cleaning
+
+```{r}
+df_cleaned <- cleaner_T(result) 
+df_with_key<-pivot_and_plot(df_cleaned, key)
+df_summ<-summarize_replicates(df_with_key)
+```
+
+# plotting
+
+```{r}
+Lp<-df_summ |>
+  filter(trial == "Low-p") |>
+ggplot( 
+       aes(x = Time_h, y = mean_OD, color = treatment)) +
+  geom_point() +
+  geom_line()+
+   labs(title = "Ciprofloxacin-BZB Kiling Curve, AR2-1 MIC Test",
+        subtitle = "Trial: Low-p; Initial CFU ~ 5*10^5/mL per well",
+        y="Mean OD",
+        caption = str_wrap("Cipro conc. is diluted by 1.5-fold; Growth control: cipro conc.= 0; MHB-only blank: cipro conc.= NA", width = 35))
+
+Lp
+
+#set working directory before saving!
+ggsave("./plots_ggsave/Cipro_BZB_Lp_AR2-1_MIC_121326.png", plot = Lp, width = 9, height = 6, units = "in", dpi = 300)
+```
+
+```{r}
+Lb<-df_summ |>
+  filter(trial == "L-bound") |>
+ggplot( 
+       aes(x = Time_h, y = mean_OD, color = treatment)) +
+  geom_point() +
+  geom_line()+
+   labs(title = "Ciprofloxacin-BZB Kiling Curve, AR2-1 MIC Test",
+        subtitle = "Trial: L-bound; Initial CFU ~ 5*10^5/mL per well",
+        y="Mean OD",
+        caption = str_wrap("Cipro conc. is diluted by 1.5-fold; Growth control: cipro conc.= 0; MHB-only blank: cipro conc.= NA", width = 35))
+
+Lb
+
+#set working directory before saving!
+ggsave("./plots_ggsave/Cipro_BZB_Lb_AR2-1_MIC_121326.png", plot = Lb, width = 9, height = 6, units = "in", dpi = 300)
+```
+
+```{r}
+wt<-df_summ |>
+  filter(trial == "wt") |>
+ggplot( 
+       aes(x = Time_h, y = mean_OD, color = treatment)) +
+  geom_point() +
+  geom_line()+
+   labs(title = "Ciprofloxacin-BZB Kiling Curve, AR2-1 MIC Test",
+        subtitle = "Trial: wt; Initial CFU ~ 5*10^5/mL per well",
+        y="Mean OD",
+        caption = str_wrap("Cipro conc. is diluted by 1.5-fold; Growth control: cipro conc.= 0; MHB-only blank: cipro conc.= NA", width = 35))
+
+wt
+
+#set working directory before saving!
+ggsave("./plots_ggsave/Cipro_BZB_wt_AR2-1_MIC_121326.png", plot = wt, width = 9, height = 6, units = "in", dpi = 300)
+```
+
+```{r}
+GCwt<-df_summ |>
+  filter(trial == "GCwt") |>
+ggplot( 
+       aes(x = Time_h, y = mean_OD, color = treatment)) +
+  geom_point() +
+  geom_line()+
+   labs(title = "Ciprofloxacin-BZB Kiling Curve, AR2-1 MIC Test",
+        subtitle = "Trial: GCwt; Initial CFU ~ 5*10^5/mL per well",
+        y="Mean OD",
+        caption = str_wrap("Cipro conc. is diluted by 1.5-fold; Growth control: cipro conc.= 0; MHB-only blank: cipro conc.= NA", width = 35))
+
+GCwts
+
+#set working directory before saving!
+ggsave("./plots_ggsave/Cipro_BZB_GCwt_AR2-1_MIC_121326.png", plot = GCwt, width = 9, height = 6, units = "in", dpi = 300)
+```
+
+## reps
+
+```{r}
+Lp_reps<-df_with_key |>
+  filter(trial == "Low-p") |>
+ggplot(aes(x = Time_h, y = OD, color = treatment)) +
+  geom_point() +
+  geom_line()+
+  facet_wrap(~reps)+
+  labs(title = "Ciprofloxacin-BZB Kiling Curve Duplicates, AR2-1 MIC Test",
+        subtitle = "Trial: Low-p; Initial CFU ~ 5*10^5/mL per well",
+        y="OD",
+        caption = str_wrap("Cipro conc. is diluted by 1.5-fold; Growth control: cipro conc.= 0; MHB-only blank: cipro conc.= NA", width = 35))
+
+Lp_reps
+
+#set working directory before saving!
+ggsave("./plots_ggsave/Cipro_BZB_reps_Lp_AR2-1_MIC_121326.png", plot = Lp_reps, width = 9, height = 6, units = "in", dpi = 300)
+```
+
+```{r}
+Lb_reps<-df_with_key |>
+  filter(trial == "L-bound") |>
+ggplot(aes(x = Time_h, y = OD, color = treatment)) +
+  geom_point() +
+  geom_line()+
+  facet_wrap(~reps)+
+  labs(title = "Ciprofloxacin-BZB Kiling Curve Duplicates, AR2-1 MIC Test",
+        subtitle = "Trial: L-bound; Initial CFU ~ 5*10^5/mL per well",
+        y="OD",
+        caption = str_wrap("Cipro conc. is diluted by 1.5-fold; Growth control: cipro conc.= 0; MHB-only blank: cipro conc.= NA", width = 35))
+
+Lb_reps
+
+#set working directory before saving!
+ggsave("./plots_ggsave/Cipro_BZB_reps_Lb_AR2-1_MIC_121326.png", plot = Lb_reps, width = 9, height = 6, units = "in", dpi = 300)
+```
+
+```{r}
+wt_reps<-df_with_key |>
+  filter(trial == "wt") |>
+ggplot(aes(x = Time_h, y = OD, color = treatment)) +
+  geom_point() +
+  geom_line()+
+  facet_wrap(~reps)+
+  labs(title = "Ciprofloxacin-BZB Kiling Curve Duplicates, AR2-1 MIC Test",
+        subtitle = "Trial: wt; Initial CFU ~ 5*10^5/mL per well",
+        y="OD",
+        caption = str_wrap("Cipro conc. is diluted by 1.5-fold; Growth control: cipro conc.= 0; MHB-only blank: cipro conc.= NA", width = 35))
+
+wt_reps
+
+#set working directory before saving!
+ggsave("./plots_ggsave/Cipro_BZB_reps_wt_AR2-1_MIC_121326.png", plot = wt_reps, width = 9, height = 6, units = "in", dpi = 300)
+```
+
+```{r}
+GCwt_reps<-df_with_key |>
+  filter(trial == "GCwt") |>
+ggplot(aes(x = Time_h, y = OD, color = treatment)) +
+  geom_point() +
+  geom_line()+
+  facet_wrap(~reps)+
+  labs(title = "Ciprofloxacin-BZB Kiling Curve Duplicates, AR2-1 MIC Test",
+        subtitle = "Trial: GCwt; Initial CFU ~ 5*10^5/mL per well",
+        y="OD",
+        caption = str_wrap("Cipro conc. is diluted by 1.5-fold; Growth control: cipro conc.= 0; MHB-only blank: cipro conc.= NA", width = 35))
+
+GCwt_reps
+
+#set working directory before saving!
+ggsave("./plots_ggsave/Cipro_BZB_reps_GCwt_AR2-1_MIC_121326.png", plot = GCwt_reps, width = 9, height = 6, units = "in", dpi = 300)
+```
+
+## compare
+```{r}
+meanOD_compare<- df_summ |>
+ggplot( 
+       aes(x = Time_h, y = mean_OD, color = trial)) +
+  geom_point() +
+  geom_line()+
+  facet_wrap(~treatment)+
+   labs(title = "Ciprofloxacin-BZB Kiling Curve, AR2-1 MIC Test",
+        subtitle = "Comparison across Lineages; Initial CFU ~ 5*10^5/mL per well",
+        y="Mean OD",
+        caption = str_wrap("Cipro conc. is diluted by 1.5-fold; Growth control: cipro conc.= 0; MHB-only blank: cipro conc.= NA", width = 35))
+
+meanOD_compare
+
+#set working directory before saving!
+ggsave("./plots_ggsave/Cipro_BZB_compare_AR2-1_MIC_121326.png", plot = meanOD_compare, width = 9, height = 6, units = "in", dpi = 300)
+```
+

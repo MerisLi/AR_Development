@@ -308,3 +308,10 @@ ggplot(
         caption = str_wrap("No contamination happened"))
 ```
 
+```{r}
+df_export<- df_with_key%>%
+  mutate(
+    growth_cycle = 1
+  )
+write_csv(df_export, "df_growth1.csv")
+```

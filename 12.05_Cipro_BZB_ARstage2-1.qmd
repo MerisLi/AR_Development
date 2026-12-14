@@ -276,3 +276,11 @@ wt_meanOD
 #set working directory before saving!
 ggsave("./plots_ggsave/ALE/Cipro_BZB_wt_AR2-1_evol_120626.png", plot = wt_meanOD, width = 9, height = 6, units = "in", dpi = 300)
 ```
+
+```{r}
+df_export<- df_with_key%>%
+  mutate(
+    growth_cycle = 0
+  )
+write_csv(df_export, "df_evol.csv")
+```

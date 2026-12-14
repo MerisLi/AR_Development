@@ -292,3 +292,11 @@ ggplot(
         color ="Cipro conc.(ug/mL)")
 
 ```
+
+```{r}
+df_export<- df_with_key%>%
+  mutate(
+    growth_cycle = 2
+  )
+write_csv(df_export, "df_growth2.csv")
+```
