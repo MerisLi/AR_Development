@@ -48,3 +48,6 @@ po/*~
 
 # RStudio Connect folder
 rsconnect/
+
+# Ignore .DsS
+echo ".DS_Store" >> .gitignore
