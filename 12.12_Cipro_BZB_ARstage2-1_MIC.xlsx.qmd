@@ -180,11 +180,12 @@ ggsave("./plots_ggsave/Cipro_BZB_reps_GCwt_AR2-1_MIC_121326.png", plot = GCwt_re
 
 ```{r}
 meanOD_compare<- df_summ |>
+  #filter(as.numeric(as.character(treatment)) < 0.3)|>
 ggplot( 
        aes(x = Time_h, y = mean_OD, color = trial)) +
   geom_point() +
   geom_line()+
-  facet_wrap(~treatment)+
+  facet_wrap(~treatment, nrow=2)+
    labs(title = "Ciprofloxacin-BZB Kiling Curve, AR2-1 MIC Test",
         subtitle = "Comparison across Lineages; Initial CFU ~ 5*10^5/mL per well",
         y="Mean OD",
