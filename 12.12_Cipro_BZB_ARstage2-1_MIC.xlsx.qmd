@@ -177,6 +177,7 @@ ggsave("./plots_ggsave/Cipro_BZB_reps_GCwt_AR2-1_MIC_121326.png", plot = GCwt_re
 ```
 
 ## compare
+
 ```{r}
 meanOD_compare<- df_summ |>
 ggplot( 
@@ -194,4 +195,3 @@ meanOD_compare
 #set working directory before saving!
 ggsave("./plots_ggsave/Cipro_BZB_compare_AR2-1_MIC_121326.png", plot = meanOD_compare, width = 9, height = 6, units = "in", dpi = 300)
 ```
-
