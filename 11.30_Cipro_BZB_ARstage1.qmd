@@ -120,12 +120,13 @@ ggplot(
    labs(title = "Ciprofloxacin-BZB Kiling Curve, w/ Old TECAN",
         subtitle = "Initial CFU ~ 5*10^5/mL per well; Using Cipro Stock made on 11/30",
         y="Mean OD",
+        color="treatmet",
         caption = str_wrap("Cipro conc. is diluted by 1.5-fold; Growth control: cipro conc.= 0; MHB-only blank: cipro conc.= NA", width = 35))
 
 meanOD_F
 
 #set working directory before saving!
-ggsave("./plots_ggsave/Cipro_BZB_AR1_freshCipro_120126.png", plot = meanOD_F, width = 7, height = 5, units = "in", dpi = 300)
+ggsave("./plots_ggsave/Cipro_BZB_AR1_freshCipro_120126.png", plot = meanOD_F, width = 9, height = 6, units = "in", dpi = 300)
 ```
 
 ```{r}
