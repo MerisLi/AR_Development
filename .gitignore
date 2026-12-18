@@ -50,4 +50,4 @@ po/*~
 rsconnect/
 
 # Ignore .DsS
-echo ".DS_Store" >> .gitignore
+DS_Store
